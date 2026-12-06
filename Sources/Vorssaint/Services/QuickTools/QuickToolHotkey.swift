@@ -58,6 +58,7 @@ final class QuickToolHotkey {
     func unregister() {
         if let hotKeyRef {
             UnregisterEventHotKey(hotKeyRef)
+            onRelease?()
         }
         if let claimedKey {
             SystemShortcutTakeover.release(claimedKey)

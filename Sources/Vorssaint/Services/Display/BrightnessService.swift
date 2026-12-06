@@ -402,7 +402,13 @@ final class BrightnessService: ObservableObject {
     private var rebuildingTopology: BrightnessSupport.DisplayTopology?
 
     private init() {
-        SessionActivity.shared.onChange { [weak self] _ in self?.syncKeyTap() }
+        SessionActivity.shared.onChange { [weak self] _ in
+            self?.stopKeyboardBrightnessRepeat()
+            self?.syncKeyTap()
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.stopKeyboardBrightnessRepeat() }
         displayBrightnessDecreaseHotkey.onPress = { [weak self] in
             self?.stepDisplayBrightness(delta: -BrightnessSupport.brightnessKeyStep)
         }
@@ -431,6 +437,11 @@ final class BrightnessService: ObservableObject {
         keyboardBrightnessIncreaseHotkey.onRelease = { [weak self] in
             self?.keyboardBrightnessIncreaseRepeat.stop()
         }
+    }
+
+    private func stopKeyboardBrightnessRepeat() {
+        keyboardBrightnessDecreaseRepeat.stop()
+        keyboardBrightnessIncreaseRepeat.stop()
     }
 
     func setKeyboardLightEnabled(_ enabled: Bool) {
