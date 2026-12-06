@@ -393,6 +393,8 @@ final class BrightnessService: ObservableObject {
     private let displayBrightnessIncreaseHotkey = QuickToolHotkey(id: 60)
     private let keyboardBrightnessDecreaseHotkey = QuickToolHotkey(id: 57)
     private let keyboardBrightnessIncreaseHotkey = QuickToolHotkey(id: 58)
+    private let keyboardBrightnessDecreaseRepeat = KeyRepeatTimer()
+    private let keyboardBrightnessIncreaseRepeat = KeyRepeatTimer()
     /// Stale rebuilds (an unplug mid-scan) must not overwrite fresh state.
     private var rebuildGeneration = 0
     /// The topology a queued or running rebuild already covers. Opening the
@@ -408,10 +410,26 @@ final class BrightnessService: ObservableObject {
             self?.stepDisplayBrightness(delta: BrightnessSupport.brightnessKeyStep)
         }
         keyboardBrightnessDecreaseHotkey.onPress = { [weak self] in
-            self?.stepKeyboardLight(direction: -1)
+            self?.keyboardBrightnessIncreaseRepeat.stop()
+            self?.keyboardBrightnessDecreaseRepeat.start { [weak self] in
+                guard let self else { return false }
+                self.stepKeyboardLight(direction: -1)
+                return true
+            }
+        }
+        keyboardBrightnessDecreaseHotkey.onRelease = { [weak self] in
+            self?.keyboardBrightnessDecreaseRepeat.stop()
         }
         keyboardBrightnessIncreaseHotkey.onPress = { [weak self] in
-            self?.stepKeyboardLight(direction: 1)
+            self?.keyboardBrightnessDecreaseRepeat.stop()
+            self?.keyboardBrightnessIncreaseRepeat.start { [weak self] in
+                guard let self else { return false }
+                self.stepKeyboardLight(direction: 1)
+                return true
+            }
+        }
+        keyboardBrightnessIncreaseHotkey.onRelease = { [weak self] in
+            self?.keyboardBrightnessIncreaseRepeat.stop()
         }
     }
 
